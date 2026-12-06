@@ -1,6 +1,23 @@
 /* =========================================
    MODERN PRO THEME — SCHOOL DISCIPLINE UI
-   ========================================= */
+   ========================================= */.brand-box .site-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: contain; /* የሎጎውን ክብ ጠርዝ እና የታችኛውን ጽሑፍ ሳይቆርጥ ሙሉ ያሳያል */
+    object-position: center;
+    background-color: #0b132b;
+    padding: 2px;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.brand-box .site-logo:hover {
+    transform: scale(1.06);
+}
+
 
 :root {
     --bg-page: #f1f5f9;
