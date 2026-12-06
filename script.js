@@ -1,15 +1,34 @@
 // የዛሬን ቀን ማሳየት
 document.getElementById("currentDate").innerText = new Date().toLocaleDateString("am-ET");
 
-// የባለቤት (Owner) ሚስጥር መግቢያ ኮድ (እዚህ ጋር መቀየር ትችላለህ)
+// የባለቤት (Owner) ሚስጥር መግቢያ ኮድ
 const OWNER_SECRET_CODE = "OWNER2026";
 
+// ደህንነቱ የተጠበቀ LocalStorage ረዳቶች
+function safeLoad(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
+
+function safeSave(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 // የተቀመጡ መረጃዎች
-let records = JSON.parse(localStorage.getItem("school_v2_records")) || [];
-let complaints = JSON.parse(localStorage.getItem("school_v2_complaints")) || [];
-let pendingRequests = JSON.parse(localStorage.getItem("school_v2_pending")) || [];
-let approvedUsers = JSON.parse(localStorage.getItem("school_v2_approved")) || [];
-let currentUser = JSON.parse(localStorage.getItem("school_v2_user")) || null;
+let records = safeLoad("school_v2_records", []);
+let complaints = safeLoad("school_v2_complaints", []);
+let pendingRequests = safeLoad("school_v2_pending", []);
+let approvedUsers = safeLoad("school_v2_approved", []);
+let currentUser = safeLoad("school_v2_user", null);
 
 // በዚህ Browser ላይ ባለቤት መሆኑን ማረጋገጫ
 let isOwnerBrowser = localStorage.getItem("school_v2_is_owner_browser") === "true";
@@ -17,9 +36,19 @@ let isOwnerBrowser = localStorage.getItem("school_v2_is_owner_browser") === "tru
 // የተመረጠውን የ ID ፎቶ/ስካን በ Base64 መልክ ለማቆየት
 let currentIdScanData = "";
 
-// ባለቤት መሆኑን የሚፈትሽ ረዳት ተግባር
+// HTML injection ለመከላከል መሸፈኛ
+function escapeHTML(str = "") {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// ባለቤት መሆኑን የሚፈትሽ ጠንካራ ተግባር
 function isOwner() {
-    return Boolean(currentUser && currentUser.role === "owner");
+    return Boolean(currentUser && currentUser.role === "owner" && currentUser.userId === "OWNER");
 }
 
 // ገጽ መቀያየሪያ (Page 1 / Page 2)
@@ -37,6 +66,7 @@ function toggleLoginFields() {
 
     if (loginType === "owner") {
         idInput.classList.add("hidden");
+        idInput.required = false;
         ownerInput.classList.remove("hidden");
     } else {
         idInput.classList.remove("hidden");
@@ -44,7 +74,7 @@ function toggleLoginFields() {
     }
 }
 
-// የ ID ስካን/ፎቶ ሲመረጥ መጠኑን አሳንሶ (Compress) Preview ማሳየት
+// የ ID ስካን/ፎቶ ሲመረጥ ማጣራት፣ ማሳነስ እና Preview ማሳየት
 document.getElementById("reqIdScan").addEventListener("change", function (e) {
     const file = e.target.files[0];
     const previewBox = document.getElementById("idScanPreviewBox");
@@ -64,12 +94,21 @@ document.getElementById("reqIdScan").addEventListener("change", function (e) {
         return;
     }
 
+    // እስከ 8MB ያሉ ምስሎችን ተቀብሎ ወደ ትንሽ መጠን ይጨምቃል
+    if (file.size > 8 * 1024 * 1024) {
+        alert("❌ የፎቶ ፋይሉ መጠን በጣም ትልቅ ነው (ከ 8MB ያነሰ ይሁን)!");
+        this.value = "";
+        currentIdScanData = "";
+        previewBox.classList.add("hidden");
+        return;
+    }
+
     const reader = new FileReader();
     reader.onload = function (event) {
         const img = new Image();
         img.onload = function () {
             const canvas = document.createElement("canvas");
-            const maxWidth = 480;
+            const maxWidth = 460;
             let width = img.width;
             let height = img.height;
 
@@ -83,9 +122,14 @@ document.getElementById("reqIdScan").addEventListener("change", function (e) {
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
 
-            currentIdScanData = canvas.toDataURL("image/jpeg", 0.65);
+            currentIdScanData = canvas.toDataURL("image/jpeg", 0.62);
             previewImg.src = currentIdScanData;
             previewBox.classList.remove("hidden");
+        };
+        img.onerror = function () {
+            alert("❌ ምስሉን ማንበብ አልተቻለም። ሌላ ፎቶ ይሞክሩ።");
+            currentIdScanData = "";
+            previewBox.classList.add("hidden");
         };
         img.src = event.target.result;
     };
@@ -113,10 +157,9 @@ function updateRoleUI() {
             leaderNote.innerText = "👑 እንደ ባለቤት (Owner) ጥፋት መመዝገብም ሆነ ጥያቄዎችን ማጽደቅ/ውድቅ ማድረግ ይችላሉ።";
             renderOwnerPanel();
         } else {
-            const roleLabel = currentUser.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
-            badge.innerText = `✅ ${roleLabel}: ${currentUser.name} (${currentUser.grade}) | መዝጋቢ ብቻ`;
+            const roleLabel = currentUser.role === "teacher" ? "አስተማሪ" : "የክፍል አለቃ";
+            badge.innerText = `✅ ${roleLabel}: ${escapeHTML(currentUser.name)} (${escapeHTML(currentUser.grade)}) | መዝጋቢ ብቻ`;
             badge.className = "role-badge verified";
-            // የክፍል አለቆች እና አስተማሪዎች Owner Panel ማየት ወይም Accept/Reject ማድረግ ፈጽሞ አይችሉም
             ownerPanelCard.classList.add("hidden");
             document.getElementById("pendingRequestsBody").innerHTML = "";
             document.getElementById("approvedUsersBody").innerHTML = "";
@@ -135,13 +178,13 @@ function updateRoleUI() {
 // 1. አዲስ የመግቢያ ጥያቄ መላክ (ID Scan + Unique ID Validation)
 document.getElementById("requestAccessForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    const role = document.getElementById("reqRoleSelect").value;
+    const role = document.getElementById("reqRoleSelect").value === "teacher" ? "teacher" : "class_leader";
     const name = document.getElementById("reqName").value.trim();
     const grade = document.getElementById("reqGrade").value.trim();
     const userId = document.getElementById("reqUserId").value.trim();
 
-    if (!userId) {
-        alert("❌ እባክዎ የራስዎን ID ያስገቡ!");
+    if (!name || !grade || !userId) {
+        alert("❌ እባክዎ ስም፣ ክፍል እና ልዩ ID በትክክል ያስገቡ!");
         return;
     }
 
@@ -151,16 +194,16 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
     }
 
     const normalizedId = userId.toLowerCase();
-    const existsInPending = pendingRequests.some(req => req.userId.toLowerCase() === normalizedId);
-    const existsInApproved = approvedUsers.some(usr => usr.userId.toLowerCase() === normalizedId);
+    const existsInPending = pendingRequests.some(req => String(req.userId).toLowerCase() === normalizedId);
+    const existsInApproved = approvedUsers.some(usr => String(usr.userId).toLowerCase() === normalizedId);
 
-    if (existsInPending || existsInApproved) {
+    if (existsInPending || existsInApproved || normalizedId === "owner") {
         alert("⛔ ውድቅ ተደርጓል! ይህ ID (" + userId + ") ቀድሞ ተመዝግቧል። ሁለት ተመሳሳይ ID መጠቀም በጥብቅ የተከለከለ ነው!");
         return;
     }
 
     const newRequest = {
-        id: Date.now(),
+        id: Date.now() + Math.floor(Math.random() * 1000),
         role,
         name,
         grade,
@@ -170,11 +213,9 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
     };
 
     pendingRequests.unshift(newRequest);
-    try {
-        localStorage.setItem("school_v2_pending", JSON.stringify(pendingRequests));
-    } catch (err) {
-        alert("⚠️ የማከማቻ ቦታ (LocalStorage) በፎቶ ብዛት ሞልቷል። እባክዎ ትንሽ የፎቶ ፋይል ወይም የቆዩ ጥያቄዎችን ያጽዱ።");
+    if (!safeSave("school_v2_pending", pendingRequests)) {
         pendingRequests.shift();
+        alert("⚠️ የማከማቻ ቦታ (LocalStorage) በፎቶ ብዛት ሞልቷል። እባክዎ አንዳንድ የቆዩ ጥያቄዎችን ያጽዱ።");
         return;
     }
 
@@ -204,7 +245,7 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
         isOwnerBrowser = true;
 
         currentUser = { role: "owner", name: "Owner", grade: "Admin", userId: "OWNER" };
-        localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
+        safeSave("school_v2_user", currentUser);
         document.getElementById("ownerCodeInput").value = "";
         updateRoleUI();
         alert("👑 እንኳን ደህና መጡ ባለቤት! ይህ Browser ከአሁን በኋላ ያለ ኮድ በቀጥታ ይከፍትልዎታል።");
@@ -218,24 +259,26 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
     }
 
     const normalizedId = enteredId.toLowerCase();
-    const isStillPending = pendingRequests.some(req => req.userId.toLowerCase() === normalizedId);
+    const isStillPending = pendingRequests.some(req => String(req.userId).toLowerCase() === normalizedId);
     if (isStillPending) {
         alert("⏳ ጥያቄዎ ገና በባለቤቱ (Owner) አልጸደቀም። እባክዎ ባለቤቱ እስኪፈቅድልዎት ይጠብቁ።");
         return;
     }
 
-    const foundUser = approvedUsers.find(usr => usr.userId.toLowerCase() === normalizedId);
+    const foundUser = approvedUsers.find(usr => String(usr.userId).toLowerCase() === normalizedId);
     if (!foundUser) {
         alert("❌ ይህ ID አልተገኘም ወይም ውድቅ ተደርጓል! መጀመሪያ ከላይ የመግቢያ ጥያቄ ይላኩ።");
         return;
     }
 
-    // የክፍል አለቃ ወይም አስተማሪ ሲገባ መዝጋቢ ብቻ ነው (owner መሆን አይችልም)
     currentUser = {
-        ...foundUser,
-        role: foundUser.role === "owner" ? "class_leader" : foundUser.role
+        role: foundUser.role === "teacher" ? "teacher" : "class_leader",
+        name: foundUser.name,
+        grade: foundUser.grade,
+        userId: foundUser.userId,
+        idScan: foundUser.idScan || ""
     };
-    localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
+    safeSave("school_v2_user", currentUser);
     document.getElementById("loginUserId").value = "";
     updateRoleUI();
     alert(`✅ እንኳን ደህና መጡ ${currentUser.name}! ጥፋት መመዝገብ ብቻ ይችላሉ (ማጽደቅ የባለቤቱ ብቻ ነው)።`);
@@ -262,22 +305,22 @@ function renderOwnerPanel() {
         pendingBody.innerHTML = `<tr><td colspan="7">በመጠባበቅ ላይ ያለ አዲስ ጥያቄ የለም።</td></tr>`;
     } else {
         pendingRequests.forEach(req => {
-            const roleLabel = req.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
+            const roleLabel = req.role === "teacher" ? "አስተማሪ" : "የክፍል አለቃ";
             const scanThumb = req.idScan
-                ? `<a href="${req.idScan}" target="_blank" title="ሙሉውን ለማየት ይጫኑ"><img src="${req.idScan}" alt="ID Scan" style="width:74px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
+                ? `<a href="${req.idScan}" target="_blank" rel="noopener noreferrer" title="ሙሉውን ለማየት ይጫኑ"><img src="${req.idScan}" alt="ID Scan" style="width:76px; height:50px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
                 : `<span class="tag tag-amber">ምስል የለም</span>`;
 
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td>${scanThumb}</td>
-                <td><strong>${req.name}</strong></td>
+                <td><strong>${escapeHTML(req.name)}</strong></td>
                 <td>${roleLabel}</td>
-                <td>${req.grade}</td>
-                <td><span class="tag tag-amber">${req.userId}</span></td>
-                <td>${req.requestedAt}</td>
+                <td>${escapeHTML(req.grade)}</td>
+                <td><span class="tag tag-amber">${escapeHTML(req.userId)}</span></td>
+                <td>${escapeHTML(req.requestedAt)}</td>
                 <td>
-                    <button type="button" class="btn-primary" style="padding: 5px 10px; margin-right: 5px;" onclick="approveRequest(${req.id})">✅ Accept</button>
-                    <button type="button" class="btn-danger" style="padding: 5px 10px;" onclick="rejectRequest(${req.id})">❌ Reject</button>
+                    <button type="button" class="btn-primary" style="padding: 6px 11px; margin-right: 5px;" onclick="approveRequest(${Number(req.id)})">✅ Accept</button>
+                    <button type="button" class="btn-danger" style="padding: 6px 11px;" onclick="rejectRequest(${Number(req.id)})">❌ Reject</button>
                 </td>
             `;
             pendingBody.appendChild(tr);
@@ -289,20 +332,20 @@ function renderOwnerPanel() {
         approvedBody.innerHTML = `<tr><td colspan="6">እስካሁን ፈቃድ ያገኘ ተጠቃሚ የለም።</td></tr>`;
     } else {
         approvedUsers.forEach(usr => {
-            const roleLabel = usr.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
+            const roleLabel = usr.role === "teacher" ? "አስተማሪ" : "የክፍል አለቃ";
             const scanThumb = usr.idScan
-                ? `<a href="${usr.idScan}" target="_blank"><img src="${usr.idScan}" alt="ID Scan" style="width:64px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
+                ? `<a href="${usr.idScan}" target="_blank" rel="noopener noreferrer"><img src="${usr.idScan}" alt="ID Scan" style="width:66px; height:44px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
                 : `<span>-</span>`;
 
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td>${scanThumb}</td>
-                <td><strong>${usr.name}</strong></td>
+                <td><strong>${escapeHTML(usr.name)}</strong></td>
                 <td>${roleLabel}</td>
-                <td>${usr.grade}</td>
-                <td><span class="tag">${usr.userId}</span></td>
+                <td>${escapeHTML(usr.grade)}</td>
+                <td><span class="tag">${escapeHTML(usr.userId)}</span></td>
                 <td>
-                    <button type="button" class="btn-outline" style="padding: 4px 8px;" onclick="revokeUser('${usr.userId}')">ፈቃድ አንሳ</button>
+                    <button type="button" class="btn-outline" style="padding: 5px 10px;" onclick="revokeUser('${escapeHTML(usr.userId)}')">ፈቃድ አንሳ</button>
                 </td>
             `;
             approvedBody.appendChild(tr);
@@ -316,14 +359,14 @@ function approveRequest(reqId) {
         return;
     }
 
-    const index = pendingRequests.findIndex(r => r.id === reqId);
+    const index = pendingRequests.findIndex(r => Number(r.id) === Number(reqId));
     if (index === -1) return;
 
     const approved = pendingRequests.splice(index, 1)[0];
     approvedUsers.unshift(approved);
 
-    localStorage.setItem("school_v2_pending", JSON.stringify(pendingRequests));
-    localStorage.setItem("school_v2_approved", JSON.stringify(approvedUsers));
+    safeSave("school_v2_pending", pendingRequests);
+    safeSave("school_v2_approved", approvedUsers);
     renderOwnerPanel();
     alert(`✅ የ ${approved.name} (ID: ${approved.userId}) ጥያቄ ጸድቋል!`);
 }
@@ -334,11 +377,11 @@ function rejectRequest(reqId) {
         return;
     }
 
-    const index = pendingRequests.findIndex(r => r.id === reqId);
+    const index = pendingRequests.findIndex(r => Number(r.id) === Number(reqId));
     if (index === -1) return;
 
     const rejected = pendingRequests.splice(index, 1)[0];
-    localStorage.setItem("school_v2_pending", JSON.stringify(pendingRequests));
+    safeSave("school_v2_pending", pendingRequests);
     renderOwnerPanel();
     alert(`❌ የ ${rejected.name} ጥያቄ ውድቅ ተደርጓል።`);
 }
@@ -349,8 +392,8 @@ function revokeUser(userId) {
         return;
     }
 
-    approvedUsers = approvedUsers.filter(u => u.userId !== userId);
-    localStorage.setItem("school_v2_approved", JSON.stringify(approvedUsers));
+    approvedUsers = approvedUsers.filter(u => String(u.userId) !== String(userId));
+    safeSave("school_v2_approved", approvedUsers);
     renderOwnerPanel();
 }
 
@@ -372,22 +415,22 @@ document.getElementById("disciplineForm").addEventListener("submit", function (e
     if (isOwner()) {
         submitterInfo = "👑 ባለቤት (Owner)";
     } else {
-        const roleTitle = currentUser.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
+        const roleTitle = currentUser.role === "teacher" ? "አስተማሪ" : "የክፍል አለቃ";
         submitterInfo = `${roleTitle}: ${currentUser.name} (${currentUser.grade}) [ID: ${currentUser.userId}]`;
     }
 
     records.unshift({
-        id: Date.now(),
+        id: Date.now() + Math.floor(Math.random() * 1000),
         studentName,
         studentGrade,
         offenseType,
         offenseNote,
         submittedBy: submitterInfo,
-        role: currentUser.role,
+        role: isOwner() ? "owner" : currentUser.role,
         time
     });
 
-    localStorage.setItem("school_v2_records", JSON.stringify(records));
+    safeSave("school_v2_records", records);
     this.reset();
     renderAll();
 });
@@ -402,7 +445,7 @@ document.getElementById("complaintForm").addEventListener("submit", function (e)
     const dateStr = new Date().toLocaleString("am-ET");
 
     complaints.unshift({
-        id: Date.now(),
+        id: Date.now() + Math.floor(Math.random() * 1000),
         complainantName,
         complaintGrade,
         targetStudent,
@@ -410,7 +453,7 @@ document.getElementById("complaintForm").addEventListener("submit", function (e)
         dateStr
     });
 
-    localStorage.setItem("school_v2_complaints", JSON.stringify(complaints));
+    safeSave("school_v2_complaints", complaints);
     this.reset();
     renderComplaints();
     alert("📩 ቅሬታዎ ተመዝግቧል።");
@@ -427,21 +470,21 @@ function renderRecordsTable(filter = "") {
     tbody.innerHTML = "";
 
     const filtered = records.filter(r =>
-        r.studentName.toLowerCase().includes(filter) ||
-        r.studentGrade.toLowerCase().includes(filter) ||
-        r.submittedBy.toLowerCase().includes(filter)
+        String(r.studentName).toLowerCase().includes(filter) ||
+        String(r.studentGrade).toLowerCase().includes(filter) ||
+        String(r.submittedBy).toLowerCase().includes(filter)
     );
 
     filtered.forEach(item => {
         const tagClass = item.offenseType === "ረባሽ" ? "tag-red" : "tag-amber";
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td><strong>${item.studentName}</strong></td>
-            <td>${item.studentGrade}</td>
-            <td><span class="tag ${tagClass}">${item.offenseType}</span></td>
-            <td>${item.offenseNote}</td>
-            <td>${item.submittedBy}</td>
-            <td>${item.time}</td>
+            <td><strong>${escapeHTML(item.studentName)}</strong></td>
+            <td>${escapeHTML(item.studentGrade)}</td>
+            <td><span class="tag ${tagClass}">${escapeHTML(item.offenseType)}</span></td>
+            <td>${escapeHTML(item.offenseNote)}</td>
+            <td>${escapeHTML(item.submittedBy)}</td>
+            <td>${escapeHTML(item.time)}</td>
             <td><span class="locked-pill">🔒 መሰረዝ አይቻልም</span></td>
         `;
         tbody.appendChild(tr);
@@ -454,7 +497,7 @@ function renderBlacklist() {
 
     const grouped = {};
     records.forEach(r => {
-        const key = `${r.studentName.toLowerCase()}|${r.studentGrade.toLowerCase()}`;
+        const key = `${String(r.studentName).toLowerCase()}|${String(r.studentGrade).toLowerCase()}`;
         if (!grouped[key]) {
             grouped[key] = {
                 studentName: r.studentName,
@@ -478,10 +521,10 @@ function renderBlacklist() {
     blacklisted.forEach(student => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-            <td><strong>${student.studentName}</strong></td>
-            <td>${student.studentGrade}</td>
+            <td><strong>${escapeHTML(student.studentName)}</strong></td>
+            <td>${escapeHTML(student.studentGrade)}</td>
             <td><span class="tag tag-red">${student.count} ጊዜ</span></td>
-            <td>${student.lastReason}</td>
+            <td>${escapeHTML(student.lastReason)}</td>
             <td><span class="tag tag-red">⛔ BLACKLIST</span></td>
         `;
         tbody.appendChild(tr);
@@ -502,11 +545,11 @@ function renderComplaints() {
         div.className = "complaint-item";
         div.innerHTML = `
             <div class="complaint-meta">
-                <span><strong>አቅራቢ:</strong> ${c.complainantName} (${c.complaintGrade})</span>
-                <span><strong>ተማሪ:</strong> ${c.targetStudent}</span>
-                <span>${c.dateStr}</span>
+                <span><strong>አቅራቢ:</strong> ${escapeHTML(c.complainantName)} (${escapeHTML(c.complaintGrade)})</span>
+                <span><strong>ተማሪ:</strong> ${escapeHTML(c.targetStudent)}</span>
+                <span>${escapeHTML(c.dateStr)}</span>
             </div>
-            <div>${c.complaintText}</div>
+            <div>${escapeHTML(c.complaintText)}</div>
         `;
         list.appendChild(div);
     });
@@ -529,7 +572,7 @@ function renderAll() {
 function initSession() {
     if (isOwnerBrowser && !currentUser) {
         currentUser = { role: "owner", name: "Owner", grade: "Admin", userId: "OWNER" };
-        localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
+        safeSave("school_v2_user", currentUser);
     }
     updateRoleUI();
     renderAll();
