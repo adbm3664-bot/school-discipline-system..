@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የትምህርት ቤት ዲሲፕሊን፣ ቅሬታ እና Blacklist ሲስተም</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body><div class="brand-box">
+    <img src="site-logo" alt="School Logo" class="site-logo">
+    <div>
+        <h1>የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
+        <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በአድሚን ፍቃድ) የሚመራ</p>
+    </div>
+</div>
+
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <div>
+            <h1>🏫 የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
+            <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በአድሚን ፍቃድ) የሚመራ</p>
+        </div>
+        <div class="header-right">
+            <span id="roleBadge" class="role-badge guest">እንግዳ (ተመልካች ብቻ)</span>
+            <span id="currentDate"></span>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- PAGE 1: MAIN ENTRY & DISCIPLINE -->
+    <section id="page1" class="page active">
+        <!-- Admin / Access Login Card -->
+        <div class="card access-card">
+            <div class="card-head">
+                <h2>🔐 የመግቢያ ፈቃድ (ክፍል አለቃ / አስተማሪ)</h2>
+                <button type="button" id="logoutBtn" class="btn-outline hidden" onclick="logoutRole()">ውጣ (Logout)</button>
+            </div>
+            <p class="hint">
+                ረባሽ ወይም አርፋጅ ለመመዝገብ አድሚን የተሰጠውን ኮድ ያስገቡ። መዝገብ ከገባ በኋላ <strong>መሰረዝ አይቻልም</strong>።
+            </p>
+            <form id="accessForm" class="access-form">
+                <select id="roleSelect">
+                    <option value="class_leader">የክፍል አለቃ (Class Leader)</option>
+                    <option value="teacher">አስተማሪ (Teacher)</option>
+                </select>
+                <input type="text" id="leaderName" placeholder="ስም (ለምሳሌ: መ/ር ዳዊት ወይም የ9A ተወካይ)" required>
+                <input type="password" id="accessCode" placeholder="የአድሚን መግቢያ ኮድ" required>
+                <button type="submit" class="btn-primary">ፈቃድ አረጋግጥ</button>
+            </form>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <span>ጠቅላላ የተመዘገቡ</span>
+                <strong id="totalReports">0</strong>
+            </div>
+            <div class="stat-box warn">
+                <span>የክፍል አለቆች ሪፖርት</span>
+                <strong id="leaderReports">0</strong>
+            </div>
+            <div class="stat-box info">
+                <span>የአስተማሪዎች ሪፖርት</span>
+                <strong id="teacherReports">0</strong>
+            </div>
+            <div class="stat-box danger">
+                <span>Blacklist የተገቡ</span>
+                <strong id="blacklistCount">0</strong>
+            </div>
+        </div>
+
+        <!-- Entry Form (Only unlocked when verified) -->
+        <div id="entryLockedBox" class="card locked-box">
+            <h3>🔒 የመመዝገቢያ ቅጽ ተቆልፏል</h3>
+            <p>ረባሽ ወይም አርፋጅ ለማስገባት ከላይ በክፍል አለቃ ወይም በአስተማሪ የአድሚን ኮድ ይግቡ።</p>
+        </div>
+
+        <div id="entryFormCard" class="card hidden">
+            <h2>✍️ ረባሽ / የዲሲፕሊን ጥፋት መመዝገቢያ (መሰረዝ አይቻልም)</h2>
+            <form id="disciplineForm">
+                <div class="form-grid">
+                    <input type="text" id="studentName" placeholder="የተማሪው ሙሉ ስም" required>
+                    <input type="text" id="studentGrade" placeholder="ክፍል (ለምሳሌ: 10ኛ B)" required>
+                    <select id="offenseType">
+                        <option value="ረባሽ">ረባሽ (Disruptive)</option>
+                        <option value="አርፋጅ">አርፋጅ (Latecomer)</option>
+                        <option value="የክፍል ዲሲፕሊን">የክፍል ዲሲፕሊን ጥፋት</option>
+                    </select>
+                    <input type="text" id="offenseNote" placeholder="ዝርዝር ሁኔታ / ምክንያት" required>
+                </div>
+                <button type="submit" class="btn-danger">መዝግብ (Permanent)</button>
+            </form>
+        </div>
+
+        <!-- Recorded List (No Delete Button!) -->
+        <div class="card">
+            <div class="card-head">
+                <h2>📋 የተመዘገቡ ረባሾች እና ጥፋቶች (Read-Only / መሰረዝ የለም)</h2>
+                <input type="text" id="searchRecords" placeholder="🔍 በስም ወይም በክፍል ፈልግ...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ተማሪ</th>
+                            <th>ክፍል</th>
+                            <th>አይነት</th>
+                            <th>ምክንያት</th>
+                            <th>ያስገባው</th>
+                            <th>ሰዓት</th>
+                            <th>ሁኔታ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="disciplineTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Next Page Button -->
+        <div class="page-nav">
+            <button type="button" class="btn-next" onclick="goToPage(2)">
+                  (ቅሬታ፣ Blacklist እና Contact ማዕከል)
+            </button>
+        </div>
+    </section>
+
+    <!-- PAGE 2: COMPLAINTS, BLACKLIST & ADMIN CONTACT -->
+    <section id="page2" class="page">
+        <div class="page-nav top-nav">
+            <button type="button" class="btn-secondary" onclick="goToPage(1)">
+                ⬅️ ወደ ዋናው ገጽ ተመለስ (Page 1)
+            </button>
+        </div>
+
+        <!-- Blacklist Section -->
+        <div class="card blacklist-card">
+            <h2>⛔ Blacklist የተገቡ ተማሪዎች</h2>
+            <p class="hint">3 እና ከዚያ በላይ ጊዜ የተመዘገቡ ተማሪዎች በራስ-ሰር ወደ Blacklist ይገባሉ።</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>የተማሪ ስም</th>
+                            <th>ክፍል</th>
+                            <th>የጥፋት ብዛት</th>
+                            <th>የመጨረሻ ምክንያት</th>
+                            <th>ደረጃ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blacklistTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Complaint Box -->
+        <div class="card">
+            <h2>📩 ቅሬታ ማስገቢያ (Complaint Box)</h2>
+            <p class="hint">በተመዘገበ ጥፋት ወይም በክፍል ሁኔታ ላይ ቅሬታ ካለ እዚህ ያስገቡ።</p>
+            <form id="complaintForm">
+                <div class="form-grid">
+                    <input type="text" id="complainantName" placeholder="ቅሬታ አቅራቢ ስም (ተማሪ / ወላጅ / ክፍል አለቃ)" required>
+                    <input type="text" id="complaintGrade" placeholder="ክፍል (ለምሳሌ: 9ኛ A)" required>
+                    <input type="text" id="targetStudent" placeholder="የሚመለከተው ተማሪ ስም (ካለ)">
+                </div>
+                <textarea id="complaintText" rows="3" placeholder="ቅሬታዎን በግልጽ ይጻፉ..." required></textarea>
+                <button type="submit" class="btn-primary">ቅሬታ አስገባ</button>
+            </form>
+
+            <div id="complaintsList" class="complaints-list"></div>
+        </div>
+
+        <!-- Admin & Contact Center -->
+        <div class="card contact-card">
+            <h2>📞 አድሚን ለመቀበል / Contact ማዕከል</h2>
+            <p>ለአድሚን ፈቃድ ለመጠየቅ፣ አዲስ የክፍል አለቃ ወይም አስተማሪ ለማስመዝገብ እና ለድጋፍ በሚከተሉት አድራሻዎች ያግኙን፦</p>
+            <div class="contact-grid">
+                <div class="contact-item">
+                    <span>📱 Telegram</span>
+                    <strong>@sola_nove</strong>
+                </div>
+                <div class="contact-item">
+                    <span>☎️ Phone Number</span>
+                    <strong>0955742667</strong>
+                </div>
+                <div class="contact-item">
+                    <span>✉️ Email</span>
+                    <strong>adbm3664@Gmail.com</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-nav">
+            <button type="button" class="btn-secondary" onclick="goToPage(1)">
+                 ወደ ዋናው ገጽ ተመለስ
+            </button>
+        </div>
+    </section>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
+2
