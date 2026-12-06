@@ -11,7 +11,7 @@
     <img src="site-logo" alt="School Logo" class="site-logo">
     <div>
         <h1>የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
-        <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ፍቃድ) የሚመራ</p>
+        <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ብቸኛ ፍቃድ) የሚመራ</p>
     </div>
 </div>
 
@@ -19,7 +19,7 @@
     <div class="topbar-inner">
         <div>
             <h1>🏫 የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
-            <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ፍቃድ) የሚመራ</p>
+            <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ብቸኛ ፍቃድ) የሚመራ</p>
         </div>
         <div class="header-right">
             <span id="roleBadge" class="role-badge guest">እንግዳ (ተመልካች ብቻ)</span>
@@ -35,14 +35,14 @@
         <!-- Access Request & Login Card -->
         <div class="card access-card">
             <div class="card-head">
-                <h2>🔐 የመግቢያ ፈቃድ እና መመዝገቢያ (ክፍል አለቃ / አስተማሪ / ባለቤት)</h2>
+                <h2>🔐 የመግቢያ ፈቃድ እና መግቢያ (ክፍል አለቃ / አስተማሪ / ባለቤት)</h2>
                 <button type="button" id="logoutBtn" class="btn-outline hidden" onclick="logoutRole()">ውጣ (Logout)</button>
             </div>
             <p class="hint">
-                አዲስ የክፍል አለቃ ወይም አስተማሪ ከሆኑ ስም፣ ክፍል እና <strong>የራስዎን ልዩ ID</strong> አስገብተው ጥያቄ ይላኩ (ተመሳሳይ ID ወዲያውኑ ውድቅ ይሆናል)። ፈቃድ ካገኙ ደግሞ በ ID-ዎ ይግቡ።
+                አዲስ የመግቢያ ጥያቄ ለመላክ ስም፣ ክፍል፣ <strong>ልዩ ID</strong> እና <strong>የ ID ስካን/ፎቶ</strong> ያስገቡ (ተመሳሳይ ID ወዲያውኑ ውድቅ ይሆናል)። የክፍል አለቆች/አስተማሪዎች ፈቃድ ካገኙ <strong>ጥፋት መመዝገብ ብቻ</strong> ይችላሉ፤ ማጽደቅ (Accept/Reject) የባለቤቱ ብቻ ነው።
             </p>
 
-            <!-- 1. Request Access Form (ለአዲስ ተመዝጋቢዎች) -->
+            <!-- 1. Request Access Form (ID Scan + Unique ID Check) -->
             <form id="requestAccessForm" class="access-form">
                 <select id="reqRoleSelect">
                     <option value="class_leader">የክፍል አለቃ (Class Leader)</option>
@@ -51,16 +51,27 @@
                 <input type="text" id="reqName" placeholder="ሙሉ ስም (ለምሳሌ: አበበ ከበደ)" required>
                 <input type="text" id="reqGrade" placeholder="ክፍል / የትምህርት ዓይነት (ለምሳሌ: 9A)" required>
                 <input type="text" id="reqUserId" placeholder="ልዩ ID ያስገቡ (ተመሳሳይ መሆን የለበትም)" required>
-                <button type="submit" class="btn-primary">📩 የመግቢያ ጥያቄ ላክ</button>
+
+                <div style="grid-column: 1 / -1;">
+                    <label for="reqIdScan" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:6px;">
+                        📷 የ ID ካርድ ስካን / ፎቶ (በካሜራ ያንሱ ወይም ይምረጡ)
+                    </label>
+                    <input type="file" id="reqIdScan" accept="image/*" capture="environment" required>
+                    <div id="idScanPreviewBox" class="hidden" style="margin-top:10px;">
+                        <img id="idScanPreviewImg" src="" alt="ID Preview" style="max-width:220px; max-height:140px; border-radius:8px; border:1.5px solid #cbd5e1; object-fit:cover;">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="grid-column: 1 / -1;">📩 የመግቢያ ጥያቄ ላክ</button>
             </form>
 
-            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+            <hr style="margin: 18px 0; border: 0; border-top: 1px solid #ddd;">
 
             <!-- 2. Approved User Login / Owner Login -->
             <form id="loginForm" class="access-form">
                 <select id="loginTypeSelect" onchange="toggleLoginFields()">
-                    <option value="approved_user">✅ ፈቃድ ያገኘ ተጠቃሚ (በ ID ግባ)</option>
-                    <option value="owner">👑 ባለቤት / Owner (ጥያቄዎችን ለማጽደቅ)</option>
+                    <option value="approved_user">✅ ፈቃድ ያገኘ ተጠቃሚ (በ ID ግባ — መዝጋቢ ብቻ)</option>
+                    <option value="owner">👑 ባለቤት / Owner (ሙሉ ቁጥጥር)</option>
                 </select>
                 <input type="text" id="loginUserId" placeholder="የተፈቀደልዎትን ID ያስገቡ">
                 <input type="password" id="ownerCodeInput" class="hidden" placeholder="የባለቤት (Owner) ሚስጥር ኮድ">
@@ -68,25 +79,26 @@
             </form>
         </div>
 
-        <!-- OWNER PANEL (Visible ONLY to Owner) -->
+        <!-- OWNER PANEL (Strictly Visible & Accessible ONLY to Owner) -->
         <div id="ownerPanelCard" class="card hidden" style="border: 2px solid #2563eb;">
             <div class="card-head">
-                <h2>👑 የባለቤት (Owner) መቆጣጠሪያ — የመግቢያ ጥያቄዎች</h2>
+                <h2>👑 የባለቤት (Owner) ብቸኛ መቆጣጠሪያ — የመግቢያ ጥያቄዎች</h2>
                 <span id="pendingCountBadge" class="tag tag-amber">0 በመጠባበቅ ላይ</span>
             </div>
-            <p class="hint">ከታች የመጡትን ጥያቄዎች አጣርተው <strong>Accept</strong> ሲሉ መግባት ይችላሉ፤ <strong>Reject</strong> ካሉ ይሰረዛሉ።</p>
+            <p class="hint">ሙሉ ቁጥጥር የእርስዎ ብቻ ነው። የጠያቂውን <strong>የ ID ስካን</strong> አጣርተው <strong>Accept</strong> ወይም <strong>Reject</strong> ማድረግ ይችላሉ።</p>
 
             <h3>⏳ በመጠባበቅ ላይ ያሉ ጥያቄዎች (Pending Requests)</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
+                            <th>የ ID ስካን</th>
                             <th>ስም</th>
                             <th>ሚና</th>
                             <th>ክፍል</th>
                             <th>ID</th>
                             <th>የተላከበት ሰዓት</th>
-                            <th>እርምጃ (Action)</th>
+                            <th>እርምጃ (Owner ብቻ)</th>
                         </tr>
                     </thead>
                     <tbody id="pendingRequestsBody"></tbody>
@@ -98,11 +110,12 @@
                 <table>
                     <thead>
                         <tr>
+                            <th>የ ID ስካን</th>
                             <th>ስም</th>
                             <th>ሚና</th>
                             <th>ክፍል</th>
                             <th>ID</th>
-                            <th>ማስተዳደሪያ</th>
+                            <th>ማስተዳደሪያ (Owner ብቻ)</th>
                         </tr>
                     </thead>
                     <tbody id="approvedUsersBody"></tbody>
@@ -130,7 +143,7 @@
             </div>
         </div>
 
-        <!-- Entry Form (Only unlocked when verified) -->
+        <!-- Entry Form (Unlocked for Approved Leaders/Teachers & Owner) -->
         <div id="entryLockedBox" class="card locked-box">
             <h3>🔒 የመመዝገቢያ ቅጽ ተቆልፏል</h3>
             <p>ረባሽ ወይም አርፋጅ ለማስገባት መጀመሪያ የመግቢያ ጥያቄ ይላኩ፤ ባለቤቱ (Owner) ሲፈቅድልዎት በ ID-ዎ ይግቡ።</p>
@@ -138,6 +151,7 @@
 
         <div id="entryFormCard" class="card hidden">
             <h2>✍️ ረባሽ / የዲሲፕሊን ጥፋት መመዝገቢያ (መሰረዝ አይቻልም)</h2>
+            <p class="hint" id="leaderRestrictionNote">የክፍል አለቆች እና አስተማሪዎች እዚህ ስምና ጥፋት መመዝገብ ብቻ ይችላሉ፤ ማጽደቅ (Accept/Reject) አይችሉም።</p>
             <form id="disciplineForm">
                 <div class="form-grid">
                     <input type="text" id="studentName" placeholder="የተማሪው ሙሉ ስም" required>
