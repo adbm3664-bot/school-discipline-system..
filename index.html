@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="brand-box">
-    <img src="site-logo" alt="School Logo" class="site-logo">
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='60' cy='60' r='56' fill='url(%23g1)' stroke='%23facc15' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='50' fill='none' stroke='%23ef4444' stroke-width='2.5'/%3E%3Ccircle cx='60' cy='44' r='16' fill='%23fde68a'/%3E%3Cpath d='M32 84 C34 66, 86 66, 88 84 Z' fill='%2338bdf8'/%3E%3Crect x='22' y='80' width='76' height='22' rx='8' fill='%23dc2626' stroke='%23facc15' stroke-width='2'/%3E%3Ctext x='60' y='95' text-anchor='middle' fill='%23fde047' font-family='sans-serif' font-size='12' font-weight='bold'%3E%E1%8A%A0%E1%88%AD%E1%8D%8B%E1%8C%85%3C/text%3E%3C/svg%3E" alt="School Logo" class="site-logo">
     <div>
         <h1>የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
         <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ብቸኛ ፍቃድ) የሚመራ</p>
@@ -52,20 +52,20 @@
                 <input type="text" id="reqGrade" placeholder="ክፍል / የትምህርት ዓይነት (ለምሳሌ: 9A)" required>
                 <input type="text" id="reqUserId" placeholder="ልዩ ID ያስገቡ (ተመሳሳይ መሆን የለበትም)" required>
 
-                <div style="grid-column: 1 / -1;">
-                    <label for="reqIdScan" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:6px;">
+                <div class="upload-box" style="grid-column: 1 / -1;">
+                    <label for="reqIdScan" class="upload-label">
                         📷 የ ID ካርድ ስካን / ፎቶ (በካሜራ ያንሱ ወይም ይምረጡ)
                     </label>
                     <input type="file" id="reqIdScan" accept="image/*" capture="environment" required>
-                    <div id="idScanPreviewBox" class="hidden" style="margin-top:10px;">
-                        <img id="idScanPreviewImg" src="" alt="ID Preview" style="max-width:220px; max-height:140px; border-radius:8px; border:1.5px solid #cbd5e1; object-fit:cover;">
+                    <div id="idScanPreviewBox" class="preview-box hidden">
+                        <img id="idScanPreviewImg" src="" alt="ID Preview" class="id-preview-img">
                     </div>
                 </div>
 
                 <button type="submit" class="btn-primary" style="grid-column: 1 / -1;">📩 የመግቢያ ጥያቄ ላክ</button>
             </form>
 
-            <hr style="margin: 18px 0; border: 0; border-top: 1px solid #ddd;">
+            <hr class="divider">
 
             <!-- 2. Approved User Login / Owner Login -->
             <form id="loginForm" class="access-form">
@@ -80,7 +80,7 @@
         </div>
 
         <!-- OWNER PANEL (Strictly Visible & Accessible ONLY to Owner) -->
-        <div id="ownerPanelCard" class="card hidden" style="border: 2px solid #2563eb;">
+        <div id="ownerPanelCard" class="card owner-card hidden">
             <div class="card-head">
                 <h2>👑 የባለቤት (Owner) ብቸኛ መቆጣጠሪያ — የመግቢያ ጥያቄዎች</h2>
                 <span id="pendingCountBadge" class="tag tag-amber">0 በመጠባበቅ ላይ</span>
@@ -105,7 +105,7 @@
                 </table>
             </div>
 
-            <h3 style="margin-top: 20px;">✅ ፈቃድ ያገኙ ተጠቃሚዎች (Approved Users)</h3>
+            <h3 class="section-subtitle">✅ ፈቃድ ያገኙ ተጠቃሚዎች (Approved Users)</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
