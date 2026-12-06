@@ -11,6 +11,9 @@ let pendingRequests = JSON.parse(localStorage.getItem("school_v2_pending")) || [
 let approvedUsers = JSON.parse(localStorage.getItem("school_v2_approved")) || [];
 let currentUser = JSON.parse(localStorage.getItem("school_v2_user")) || null;
 
+// በዚህ Browser ላይ ባለቤት መሆኑን ማረጋገጫ
+let isOwnerBrowser = localStorage.getItem("school_v2_is_owner_browser") === "true";
+
 // ገጽ መቀያየሪያ (Page 1 / Page 2)
 function goToPage(pageNumber) {
     document.getElementById("page1").classList.toggle("active", pageNumber === 1);
@@ -80,7 +83,6 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
         return;
     }
 
-    // ተመሳሳይ ID መኖሩን ማረጋገጥ (በ Pending ወይም በ Approved ውስጥ)
     const normalizedId = userId.toLowerCase();
     const existsInPending = pendingRequests.some(req => req.userId.toLowerCase() === normalizedId);
     const existsInApproved = approvedUsers.some(usr => usr.userId.toLowerCase() === normalizedId);
@@ -90,7 +92,6 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
         return;
     }
 
-    // አዲስ ID ስለሆነ ወደ Owner (Pending) መላክ
     const newRequest = {
         id: Date.now(),
         role,
@@ -121,15 +122,18 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
             alert("❌ የተሳሳተ የባለቤት (Owner) ኮድ!");
             return;
         }
+        // በዚህ Browser ላይ ባለቤት መሆኑን ማስቀመጥ
+        localStorage.setItem("school_v2_is_owner_browser", "true");
+        isOwnerBrowser = true;
+
         currentUser = { role: "owner", name: "Owner", grade: "Admin", userId: "OWNER" };
         localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
         document.getElementById("ownerCodeInput").value = "";
         updateRoleUI();
-        alert("👑 እንኳን ደህና መጡ ባለቤት! የመግቢያ ጥያቄዎችን ከታች ማጽደቅ ይችላሉ።");
+        alert("👑 እንኳን ደህና መጡ ባለቤት! ይህ Browser ከአሁን በኋላ ያለ ኮድ በቀጥታ ይከፍትልዎታል።");
         return;
     }
 
-    // ፈቃድ ያገኘ የክፍል አለቃ / አስተማሪ
     const enteredId = document.getElementById("loginUserId").value.trim();
     if (!enteredId) {
         alert("❌ እባክዎ ID-ዎን ያስገቡ!");
@@ -159,7 +163,8 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
 function logoutRole() {
     currentUser = null;
     localStorage.removeItem("school_v2_user");
-    updateRoleUI();
+    // ማስታወሻ፦ school_v2_is_owner_browser አይጠፋም ስለዚህ ገጹን ስትከፍት እንደገና በራስ-ሰር Owner ይሆናል
+    initSession();
 }
 
 // 3. የባለቤት (Owner) ተግባራት፦ Accept / Reject / Remove
@@ -413,6 +418,15 @@ function renderAll() {
     renderComplaints();
 }
 
+// የመጀመሪያ መግቢያ (በዚህ Browser ላይ ባለቤት ከሆነ በራስ-ሰር Owner ይሆናል)
+function initSession() {
+    if (isOwnerBrowser && !currentUser) {
+        currentUser = { role: "owner", name: "Owner", grade: "Admin", userId: "OWNER" };
+        localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
+    }
+    updateRoleUI();
+    renderAll();
+}
+
 // ጅማሬ
-updateRoleUI();
-renderAll();
+initSession();
