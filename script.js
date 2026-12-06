@@ -14,6 +14,14 @@ let currentUser = JSON.parse(localStorage.getItem("school_v2_user")) || null;
 // በዚህ Browser ላይ ባለቤት መሆኑን ማረጋገጫ
 let isOwnerBrowser = localStorage.getItem("school_v2_is_owner_browser") === "true";
 
+// የተመረጠውን የ ID ፎቶ/ስካን በ Base64 መልክ ለማቆየት
+let currentIdScanData = "";
+
+// ባለቤት መሆኑን የሚፈትሽ ረዳት ተግባር
+function isOwner() {
+    return Boolean(currentUser && currentUser.role === "owner");
+}
+
 // ገጽ መቀያየሪያ (Page 1 / Page 2)
 function goToPage(pageNumber) {
     document.getElementById("page1").classList.toggle("active", pageNumber === 1);
@@ -36,29 +44,83 @@ function toggleLoginFields() {
     }
 }
 
-// የፈቃድ ሁኔታ ማዘመን
+// የ ID ስካን/ፎቶ ሲመረጥ መጠኑን አሳንሶ (Compress) Preview ማሳየት
+document.getElementById("reqIdScan").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    const previewBox = document.getElementById("idScanPreviewBox");
+    const previewImg = document.getElementById("idScanPreviewImg");
+
+    if (!file) {
+        currentIdScanData = "";
+        previewBox.classList.add("hidden");
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        alert("❌ እባክዎ የምስል (Image) ፋይል ብቻ ይምረጡ!");
+        this.value = "";
+        currentIdScanData = "";
+        previewBox.classList.add("hidden");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (event) {
+        const img = new Image();
+        img.onload = function () {
+            const canvas = document.createElement("canvas");
+            const maxWidth = 480;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            currentIdScanData = canvas.toDataURL("image/jpeg", 0.65);
+            previewImg.src = currentIdScanData;
+            previewBox.classList.remove("hidden");
+        };
+        img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+});
+
+// የፈቃድ ሁኔታ ማዘመን (Owner Panel ለባለቤቱ ብቻ፤ አለቆች መመዝገብ ብቻ!)
 function updateRoleUI() {
     const badge = document.getElementById("roleBadge");
     const logoutBtn = document.getElementById("logoutBtn");
     const lockedBox = document.getElementById("entryLockedBox");
     const entryFormCard = document.getElementById("entryFormCard");
     const ownerPanelCard = document.getElementById("ownerPanelCard");
+    const leaderNote = document.getElementById("leaderRestrictionNote");
 
     if (currentUser) {
         logoutBtn.classList.remove("hidden");
         lockedBox.classList.add("hidden");
         entryFormCard.classList.remove("hidden");
 
-        if (currentUser.role === "owner") {
-            badge.innerText = "👑 ባለቤት (Owner Admin)";
+        if (isOwner()) {
+            badge.innerText = "👑 ባለቤት (Owner — ሙሉ ቁጥጥር)";
             badge.className = "role-badge verified";
             ownerPanelCard.classList.remove("hidden");
+            leaderNote.innerText = "👑 እንደ ባለቤት (Owner) ጥፋት መመዝገብም ሆነ ጥያቄዎችን ማጽደቅ/ውድቅ ማድረግ ይችላሉ።";
             renderOwnerPanel();
         } else {
             const roleLabel = currentUser.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
-            badge.innerText = `✅ ${roleLabel}: ${currentUser.name} (${currentUser.grade}) | ID: ${currentUser.userId}`;
+            badge.innerText = `✅ ${roleLabel}: ${currentUser.name} (${currentUser.grade}) | መዝጋቢ ብቻ`;
             badge.className = "role-badge verified";
+            // የክፍል አለቆች እና አስተማሪዎች Owner Panel ማየት ወይም Accept/Reject ማድረግ ፈጽሞ አይችሉም
             ownerPanelCard.classList.add("hidden");
+            document.getElementById("pendingRequestsBody").innerHTML = "";
+            document.getElementById("approvedUsersBody").innerHTML = "";
+            leaderNote.innerText = "🔒 የክፍል አለቆች/አስተማሪዎች ስምና ጥፋት መመዝገብ ብቻ ይችላሉ። Accept / Reject ማድረግ የሚችለው ባለቤቱ ብቻ ነው።";
         }
     } else {
         badge.innerText = "እንግዳ (ተመልካች ብቻ)";
@@ -70,7 +132,7 @@ function updateRoleUI() {
     }
 }
 
-// 1. አዲስ የመግቢያ ጥያቄ መላክ (ተመሳሳይ ID ወዲያውኑ ውድቅ ይሆናል!)
+// 1. አዲስ የመግቢያ ጥያቄ መላክ (ID Scan + Unique ID Validation)
 document.getElementById("requestAccessForm").addEventListener("submit", function (e) {
     e.preventDefault();
     const role = document.getElementById("reqRoleSelect").value;
@@ -80,6 +142,11 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
 
     if (!userId) {
         alert("❌ እባክዎ የራስዎን ID ያስገቡ!");
+        return;
+    }
+
+    if (!currentIdScanData) {
+        alert("❌ እባክዎ የ ID ካርድ ስካን ወይም ፎቶ ያስገቡ!");
         return;
     }
 
@@ -98,17 +165,28 @@ document.getElementById("requestAccessForm").addEventListener("submit", function
         name,
         grade,
         userId,
+        idScan: currentIdScanData,
         requestedAt: new Date().toLocaleString("am-ET")
     };
 
     pendingRequests.unshift(newRequest);
-    localStorage.setItem("school_v2_pending", JSON.stringify(pendingRequests));
+    try {
+        localStorage.setItem("school_v2_pending", JSON.stringify(pendingRequests));
+    } catch (err) {
+        alert("⚠️ የማከማቻ ቦታ (LocalStorage) በፎቶ ብዛት ሞልቷል። እባክዎ ትንሽ የፎቶ ፋይል ወይም የቆዩ ጥያቄዎችን ያጽዱ።");
+        pendingRequests.shift();
+        return;
+    }
 
     this.reset();
-    if (currentUser && currentUser.role === "owner") {
+    currentIdScanData = "";
+    document.getElementById("idScanPreviewBox").classList.add("hidden");
+    document.getElementById("idScanPreviewImg").src = "";
+
+    if (isOwner()) {
         renderOwnerPanel();
     }
-    alert("📩 የመግቢያ ጥያቄዎ በተሳካ ሁኔታ ወደ ባለቤቱ (Owner) ተልኳል! ባለቤቱ ሲያጸድቀው በ ID-ዎ (" + userId + ") መግባት ይችላሉ።");
+    alert("📩 የመግቢያ ጥያቄዎ እና የ ID ስካንዎ ወደ ባለቤቱ (Owner) ተልኳል! ባለቤቱ ሲያጸድቀው በ ID-ዎ (" + userId + ") መግባት ይችላሉ።");
 });
 
 // 2. ፈቃድ ያገኘ ተጠቃሚ ወይም ባለቤት መግቢያ (Login)
@@ -122,7 +200,6 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
             alert("❌ የተሳሳተ የባለቤት (Owner) ኮድ!");
             return;
         }
-        // በዚህ Browser ላይ ባለቤት መሆኑን ማስቀመጥ
         localStorage.setItem("school_v2_is_owner_browser", "true");
         isOwnerBrowser = true;
 
@@ -153,22 +230,27 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
         return;
     }
 
-    currentUser = foundUser;
+    // የክፍል አለቃ ወይም አስተማሪ ሲገባ መዝጋቢ ብቻ ነው (owner መሆን አይችልም)
+    currentUser = {
+        ...foundUser,
+        role: foundUser.role === "owner" ? "class_leader" : foundUser.role
+    };
     localStorage.setItem("school_v2_user", JSON.stringify(currentUser));
     document.getElementById("loginUserId").value = "";
     updateRoleUI();
-    alert(`✅ እንኳን ደህና መጡ ${foundUser.name}! አሁን መመዝገብ ይችላሉ።`);
+    alert(`✅ እንኳን ደህና መጡ ${currentUser.name}! ጥፋት መመዝገብ ብቻ ይችላሉ (ማጽደቅ የባለቤቱ ብቻ ነው)።`);
 });
 
 function logoutRole() {
     currentUser = null;
     localStorage.removeItem("school_v2_user");
-    // ማስታወሻ፦ school_v2_is_owner_browser አይጠፋም ስለዚህ ገጹን ስትከፍት እንደገና በራስ-ሰር Owner ይሆናል
     initSession();
 }
 
-// 3. የባለቤት (Owner) ተግባራት፦ Accept / Reject / Remove
+// 3. የባለቤት (Owner) ብቸኛ ተግባራት፦ Accept / Reject / Revoke
 function renderOwnerPanel() {
+    if (!isOwner()) return;
+
     const pendingBody = document.getElementById("pendingRequestsBody");
     const approvedBody = document.getElementById("approvedUsersBody");
     const badge = document.getElementById("pendingCountBadge");
@@ -177,12 +259,17 @@ function renderOwnerPanel() {
     pendingBody.innerHTML = "";
 
     if (pendingRequests.length === 0) {
-        pendingBody.innerHTML = `<tr><td colspan="6">በመጠባበቅ ላይ ያለ አዲስ ጥያቄ የለም።</td></tr>`;
+        pendingBody.innerHTML = `<tr><td colspan="7">በመጠባበቅ ላይ ያለ አዲስ ጥያቄ የለም።</td></tr>`;
     } else {
         pendingRequests.forEach(req => {
             const roleLabel = req.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
+            const scanThumb = req.idScan
+                ? `<a href="${req.idScan}" target="_blank" title="ሙሉውን ለማየት ይጫኑ"><img src="${req.idScan}" alt="ID Scan" style="width:74px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
+                : `<span class="tag tag-amber">ምስል የለም</span>`;
+
             const tr = document.createElement("tr");
             tr.innerHTML = `
+                <td>${scanThumb}</td>
                 <td><strong>${req.name}</strong></td>
                 <td>${roleLabel}</td>
                 <td>${req.grade}</td>
@@ -199,12 +286,17 @@ function renderOwnerPanel() {
 
     approvedBody.innerHTML = "";
     if (approvedUsers.length === 0) {
-        approvedBody.innerHTML = `<tr><td colspan="5">እስካሁን ፈቃድ ያገኘ ተጠቃሚ የለም።</td></tr>`;
+        approvedBody.innerHTML = `<tr><td colspan="6">እስካሁን ፈቃድ ያገኘ ተጠቃሚ የለም።</td></tr>`;
     } else {
         approvedUsers.forEach(usr => {
             const roleLabel = usr.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
+            const scanThumb = usr.idScan
+                ? `<a href="${usr.idScan}" target="_blank"><img src="${usr.idScan}" alt="ID Scan" style="width:64px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;"></a>`
+                : `<span>-</span>`;
+
             const tr = document.createElement("tr");
             tr.innerHTML = `
+                <td>${scanThumb}</td>
                 <td><strong>${usr.name}</strong></td>
                 <td>${roleLabel}</td>
                 <td>${usr.grade}</td>
@@ -219,6 +311,11 @@ function renderOwnerPanel() {
 }
 
 function approveRequest(reqId) {
+    if (!isOwner()) {
+        alert("⛔ የተከለከለ ነው! Accept ማድረግ የሚችለው ባለቤቱ (Owner) ብቻ ነው።");
+        return;
+    }
+
     const index = pendingRequests.findIndex(r => r.id === reqId);
     if (index === -1) return;
 
@@ -232,6 +329,11 @@ function approveRequest(reqId) {
 }
 
 function rejectRequest(reqId) {
+    if (!isOwner()) {
+        alert("⛔ የተከለከለ ነው! Reject ማድረግ የሚችለው ባለቤቱ (Owner) ብቻ ነው።");
+        return;
+    }
+
     const index = pendingRequests.findIndex(r => r.id === reqId);
     if (index === -1) return;
 
@@ -242,6 +344,11 @@ function rejectRequest(reqId) {
 }
 
 function revokeUser(userId) {
+    if (!isOwner()) {
+        alert("⛔ የተከለከለ ነው! ፈቃድ ማንሳት የሚችለው ባለቤቱ (Owner) ብቻ ነው።");
+        return;
+    }
+
     approvedUsers = approvedUsers.filter(u => u.userId !== userId);
     localStorage.setItem("school_v2_approved", JSON.stringify(approvedUsers));
     renderOwnerPanel();
@@ -262,7 +369,7 @@ document.getElementById("disciplineForm").addEventListener("submit", function (e
     const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     let submitterInfo = "";
-    if (currentUser.role === "owner") {
+    if (isOwner()) {
         submitterInfo = "👑 ባለቤት (Owner)";
     } else {
         const roleTitle = currentUser.role === "class_leader" ? "የክፍል አለቃ" : "አስተማሪ";
