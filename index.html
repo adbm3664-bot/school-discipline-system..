@@ -6,20 +6,20 @@
     <title>የትምህርት ቤት ዲሲፕሊን፣ ቅሬታ እና Blacklist ሲስተም</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body><div class="brand-box">
+<body>
+<div class="brand-box">
     <img src="site-logo" alt="School Logo" class="site-logo">
     <div>
         <h1>የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
-        <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በአድሚን ፍቃድ) የሚመራ</p>
+        <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ፍቃድ) የሚመራ</p>
     </div>
 </div>
-
 
 <header class="topbar">
     <div class="topbar-inner">
         <div>
             <h1>🏫 የትምህርት ቤት ዲሲፕሊን እና ቅሬታ ሲስተም</h1>
-            <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በአድሚን ፍቃድ) የሚመራ</p>
+            <p class="subtitle">በክፍል አለቆች እና በአስተማሪዎች (በባለቤት ፍቃድ) የሚመራ</p>
         </div>
         <div class="header-right">
             <span id="roleBadge" class="role-badge guest">እንግዳ (ተመልካች ብቻ)</span>
@@ -32,24 +32,82 @@
 
     <!-- PAGE 1: MAIN ENTRY & DISCIPLINE -->
     <section id="page1" class="page active">
-        <!-- Admin / Access Login Card -->
+        <!-- Access Request & Login Card -->
         <div class="card access-card">
             <div class="card-head">
-                <h2>🔐 የመግቢያ ፈቃድ (ክፍል አለቃ / አስተማሪ)</h2>
+                <h2>🔐 የመግቢያ ፈቃድ እና መመዝገቢያ (ክፍል አለቃ / አስተማሪ / ባለቤት)</h2>
                 <button type="button" id="logoutBtn" class="btn-outline hidden" onclick="logoutRole()">ውጣ (Logout)</button>
             </div>
             <p class="hint">
-                ረባሽ ወይም አርፋጅ ለመመዝገብ አድሚን የተሰጠውን ኮድ ያስገቡ። መዝገብ ከገባ በኋላ <strong>መሰረዝ አይቻልም</strong>።
+                አዲስ የክፍል አለቃ ወይም አስተማሪ ከሆኑ ስም፣ ክፍል እና <strong>የራስዎን ልዩ ID</strong> አስገብተው ጥያቄ ይላኩ (ተመሳሳይ ID ወዲያውኑ ውድቅ ይሆናል)። ፈቃድ ካገኙ ደግሞ በ ID-ዎ ይግቡ።
             </p>
-            <form id="accessForm" class="access-form">
-                <select id="roleSelect">
+
+            <!-- 1. Request Access Form (ለአዲስ ተመዝጋቢዎች) -->
+            <form id="requestAccessForm" class="access-form">
+                <select id="reqRoleSelect">
                     <option value="class_leader">የክፍል አለቃ (Class Leader)</option>
                     <option value="teacher">አስተማሪ (Teacher)</option>
                 </select>
-                <input type="text" id="leaderName" placeholder="ስም (ለምሳሌ: መ/ር ዳዊት ወይም የ9A ተወካይ)" required>
-                <input type="password" id="accessCode" placeholder="የአድሚን መግቢያ ኮድ" required>
-                <button type="submit" class="btn-primary">ፈቃድ አረጋግጥ</button>
+                <input type="text" id="reqName" placeholder="ሙሉ ስም (ለምሳሌ: አበበ ከበደ)" required>
+                <input type="text" id="reqGrade" placeholder="ክፍል / የትምህርት ዓይነት (ለምሳሌ: 9A)" required>
+                <input type="text" id="reqUserId" placeholder="ልዩ ID ያስገቡ (ተመሳሳይ መሆን የለበትም)" required>
+                <button type="submit" class="btn-primary">📩 የመግቢያ ጥያቄ ላክ</button>
             </form>
+
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+
+            <!-- 2. Approved User Login / Owner Login -->
+            <form id="loginForm" class="access-form">
+                <select id="loginTypeSelect" onchange="toggleLoginFields()">
+                    <option value="approved_user">✅ ፈቃድ ያገኘ ተጠቃሚ (በ ID ግባ)</option>
+                    <option value="owner">👑 ባለቤት / Owner (ጥያቄዎችን ለማጽደቅ)</option>
+                </select>
+                <input type="text" id="loginUserId" placeholder="የተፈቀደልዎትን ID ያስገቡ">
+                <input type="password" id="ownerCodeInput" class="hidden" placeholder="የባለቤት (Owner) ሚስጥር ኮድ">
+                <button type="submit" class="btn-secondary">ግባ (Login)</button>
+            </form>
+        </div>
+
+        <!-- OWNER PANEL (Visible ONLY to Owner) -->
+        <div id="ownerPanelCard" class="card hidden" style="border: 2px solid #2563eb;">
+            <div class="card-head">
+                <h2>👑 የባለቤት (Owner) መቆጣጠሪያ — የመግቢያ ጥያቄዎች</h2>
+                <span id="pendingCountBadge" class="tag tag-amber">0 በመጠባበቅ ላይ</span>
+            </div>
+            <p class="hint">ከታች የመጡትን ጥያቄዎች አጣርተው <strong>Accept</strong> ሲሉ መግባት ይችላሉ፤ <strong>Reject</strong> ካሉ ይሰረዛሉ።</p>
+
+            <h3>⏳ በመጠባበቅ ላይ ያሉ ጥያቄዎች (Pending Requests)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ስም</th>
+                            <th>ሚና</th>
+                            <th>ክፍል</th>
+                            <th>ID</th>
+                            <th>የተላከበት ሰዓት</th>
+                            <th>እርምጃ (Action)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendingRequestsBody"></tbody>
+                </table>
+            </div>
+
+            <h3 style="margin-top: 20px;">✅ ፈቃድ ያገኙ ተጠቃሚዎች (Approved Users)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ስም</th>
+                            <th>ሚና</th>
+                            <th>ክፍል</th>
+                            <th>ID</th>
+                            <th>ማስተዳደሪያ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="approvedUsersBody"></tbody>
+                </table>
+            </div>
         </div>
 
         <!-- Stats -->
@@ -75,7 +133,7 @@
         <!-- Entry Form (Only unlocked when verified) -->
         <div id="entryLockedBox" class="card locked-box">
             <h3>🔒 የመመዝገቢያ ቅጽ ተቆልፏል</h3>
-            <p>ረባሽ ወይም አርፋጅ ለማስገባት ከላይ በክፍል አለቃ ወይም በአስተማሪ የአድሚን ኮድ ይግቡ።</p>
+            <p>ረባሽ ወይም አርፋጅ ለማስገባት መጀመሪያ የመግቢያ ጥያቄ ይላኩ፤ ባለቤቱ (Owner) ሲፈቅድልዎት በ ID-ዎ ይግቡ።</p>
         </div>
 
         <div id="entryFormCard" class="card hidden">
@@ -204,4 +262,3 @@
 <script src="script.js"></script>
 </body>
 </html>
-2
